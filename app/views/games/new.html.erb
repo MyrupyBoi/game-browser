@@ -1,0 +1,13 @@
+<% content_for :title, "Add a Board Game — TabletopShelf" %>
+
+<div class="breadcrumb">
+  <%= link_to "← Back to all board games", games_path %>
+</div>
+
+<section class="panel" style="max-width: 780px;">
+  <h1 style="margin-top: 0;">Add a New Board Game</h1>
+  <p style="color: var(--text-muted); margin-top: 0;">
+    Add a game to the catalog so players can browse and submit subjective ratings.
+  </p>
+  <%= render "form", game: @game %>
+</section>

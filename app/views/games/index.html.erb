@@ -1,0 +1,148 @@
+<% content_for :title, "Browse Board Games — TabletopShelf" %>
+
+<section class="hero-bar">
+  <div>
+    <h1>Discover Your Next Board Game</h1>
+    <p>
+      Browse tabletop games and compare community ratings on <strong>Luck</strong>,
+      <strong>Complexity</strong>, <strong>Time Consumption</strong>,
+      <strong>Replayability</strong>, <strong>Player Interaction</strong>, and <strong>Fun Factor</strong>.
+    </p>
+  </div>
+  <div class="stats-pills">
+    <span class="stat-pill"><strong><%= @total_games %></strong> Games</span>
+    <span class="stat-pill"><strong><%= @total_ratings %></strong> Subjective Reviews</span>
+  </div>
+</section>
+
+<section class="filter-panel" aria-label="Search and filter board games">
+  <%= form_with url: games_path, method: :get, local: true do |f| %>
+    <div class="filter-grid">
+      <div class="filter-field">
+        <%= f.label :q, "Search" %>
+        <%= f.search_field :q, value: params[:q], placeholder: "Search games..." %>
+      </div>
+
+      <div class="filter-field">
+        <%= f.label :category, "Category" %>
+        <%= f.select :category,
+                     options_for_select(@categories, params[:category]),
+                     { include_blank: "All Categories" } %>
+      </div>
+
+      <div class="filter-field">
+        <%= f.label :players, "Player Count" %>
+        <%= f.select :players,
+                     options_for_select((1..8).map { |n| ["#{n} #{n == 1 ? 'player' : 'players'}", n] }, params[:players]),
+                     { include_blank: "Any Players" } %>
+      </div>
+
+      <div class="filter-field">
+        <%= f.label :max_complexity, "Max Complexity" %>
+        <%= f.select :max_complexity,
+                     options_for_select([["Light (≤ 2.5)", "2.5"], ["Medium (≤ 3.5)", "3.5"], ["Up to Heavy (≤ 4.5)", "4.5"]], params[:max_complexity]),
+                     { include_blank: "Any Complexity" } %>
+      </div>
+
+      <div class="filter-field">
+        <%= f.label :max_luck, "Max Luck" %>
+        <%= f.select :max_luck,
+                     options_for_select([["Low Luck (≤ 2.0)", "2.0"], ["Moderate Luck (≤ 3.5)", "3.5"]], params[:max_luck]),
+                     { include_blank: "Any Luck" } %>
+      </div>
+
+      <div class="filter-field">
+        <%= f.label :max_playtime, "Max Playtime" %>
+        <%= f.select :max_playtime,
+                     options_for_select([["Quick (≤ 30 min)", "30"], ["Under 1 hr (≤ 60 min)", "60"], ["Under 2 hrs (≤ 120 min)", "120"]], params[:max_playtime]),
+                     { include_blank: "Any Length" } %>
+      </div>
+
+      <div class="filter-field">
+        <%= f.label :sort, "Sort By" %>
+        <%= f.select :sort,
+                     options_for_select([
+                       ["Highest Fun Factor", "fun"],
+                       ["Highest Overall", "overall"],
+                       ["Most Reviewed", "most_rated"],
+                       ["Lowest Complexity", "complexity_asc"],
+                       ["Highest Complexity", "complexity_desc"],
+                       ["Lowest Luck", "luck_asc"],
+                       ["Quickest Playtime", "playtime_asc"],
+                       ["Name (A–Z)", "name"],
+                       ["Newest Added", "newest"]
+                     ], params[:sort] || "fun") %>
+      </div>
+
+      <div class="filter-actions">
+        <%= f.submit "Apply", class: "btn btn-primary" %>
+        <% if active_filters? || params[:sort].present? %>
+          <%= link_to "Reset", games_path, class: "btn btn-secondary" %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+</section>
+
+<div class="results-meta">
+  <span>Showing <strong><%= @games.size %></strong> <%= "game".pluralize(@games.size) %></span>
+  <span><%= link_to "🎲 Pick a random game from these results", random_games_path(request.query_parameters) %></span>
+</div>
+
+<% if @games.any? %>
+  <div class="games-grid">
+    <% @games.each do |game| %>
+      <article class="game-card">
+        <div class="card-top">
+          <span class="badge"><%= game.category %></span>
+          <span class="score-chip" title="Average Fun Factor">
+            ★ <%= format_score(game.avg_fun_factor, game.ratings_count) %> / 5
+          </span>
+        </div>
+
+        <div>
+          <h2 class="game-title"><%= link_to game.name, game %></h2>
+          <div class="game-subtitle">
+            <%= [game.designer.presence, game.release_year].compact.join(" · ") %>
+          </div>
+        </div>
+
+        <% if game.description.present? %>
+          <p class="game-description"><%= game.description %></p>
+        <% end %>
+
+        <div class="meta-row">
+          <span class="badge badge-neutral">👥 <%= game.player_range_label %></span>
+          <span class="badge badge-neutral">⏱ ~<%= game.estimated_playtime_minutes %> min</span>
+        </div>
+
+        <div class="criteria-mini-list">
+          <% Game::RATING_CRITERIA.select { |c| [:luck, :complexity, :time_consumption, :replayability].include?(c[:key]) }.each do |criterion| %>
+            <% avg = game.public_send(criterion[:avg_column]) %>
+            <div class="criterion-row">
+              <span class="criterion-name"><%= criterion[:short_label] %></span>
+              <div class="bar-track" aria-hidden="true">
+                <div class="bar-fill tone-<%= criterion[:tone] %>" style="width: <%= game.ratings_count.positive? ? score_percentage(avg) : 0 %>%"></div>
+              </div>
+              <span class="criterion-val"><%= format_score(avg, game.ratings_count) %></span>
+            </div>
+          <% end %>
+        </div>
+
+        <div class="card-footer">
+          <span><%= pluralize(game.ratings_count, "review") %></span>
+          <%= link_to "View & Rate →", game, class: "btn btn-secondary btn-sm" %>
+        </div>
+      </article>
+    <% end %>
+  </div>
+<% else %>
+  <div class="empty-state">
+    <h2>No board games match your filters</h2>
+    <p>Try widening your search criteria or add a new game to the catalog.</p>
+    <p>
+      <%= link_to "Clear Filters", games_path, class: "btn btn-secondary" %>
+      <%= link_to "+ Add Game", new_game_path, class: "btn btn-primary" %>
+    </p>
+  </div>
+<% end %>

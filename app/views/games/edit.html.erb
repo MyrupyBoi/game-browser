@@ -1,0 +1,10 @@
+<% content_for :title, "Edit #{@game.name} — TabletopShelf" %>
+
+<div class="breadcrumb">
+  <%= link_to "← Back to #{@game.name}", @game %>
+</div>
+
+<section class="panel" style="max-width: 780px;">
+  <h1 style="margin-top: 0;">Edit <%= @game.name %></h1>
+  <%= render "form", game: @game %>
+</section>

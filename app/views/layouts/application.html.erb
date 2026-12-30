@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title><%= content_for(:title) || "TabletopShelf — Board Game Browser & Reviews" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <%= yield :head %>
+
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.png">
+    <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <%= link_to root_path, class: "brand" do %>
+          <span class="brand-icon" aria-hidden="true">🎲</span>
+          <span class="brand-text">
+            <strong>TabletopShelf</strong>
+            <small>Board Game Browser</small>
+          </span>
+        <% end %>
+
+        <nav class="main-nav" aria-label="Primary navigation">
+          <%= link_to "Browse Games", games_path, class: "nav-link" %>
+          <%= link_to "Random Pick", random_games_path(request.query_parameters), class: "nav-link nav-link-subtle", title: "Pick a random board game matching current filters" %>
+          <%= link_to "+ Add Game", new_game_path, class: "btn btn-primary btn-sm" %>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container main-content">
+      <% if notice.present? %>
+        <div class="flash flash-notice" role="status"><%= notice %></div>
+      <% end %>
+      <% if alert.present? %>
+        <div class="flash flash-alert" role="alert"><%= alert %></div>
+      <% end %>
+
+      <%= yield %>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>TabletopShelf · Subjective Board Game Ratings &amp; Discovery</span>
+        <span>Built with Ruby on Rails &amp; SQLite</span>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,167 @@
+<% content_for :title, "#{@game.name} — TabletopShelf" %>
+
+<div class="breadcrumb">
+  <%= link_to "← Back to all board games", games_path %>
+</div>
+
+<section class="panel">
+  <div class="game-hero">
+    <div>
+      <span class="badge"><%= @game.category %></span>
+      <h1><%= @game.name %></h1>
+      <div class="meta-row">
+        <span class="badge badge-neutral">👥 <%= @game.player_range_label %></span>
+        <span class="badge badge-neutral">⏱ ~<%= @game.estimated_playtime_minutes %> min</span>
+        <% if @game.release_year.present? %>
+          <span class="badge badge-neutral">📅 <%= @game.release_year %></span>
+        <% end %>
+        <% if @game.designer.present? %>
+          <span class="badge badge-neutral">🎨 Designer: <%= @game.designer %></span>
+        <% end %>
+        <% if @game.publisher.present? %>
+          <span class="badge badge-neutral">🏢 <%= @game.publisher %></span>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="hero-actions">
+      <%= link_to "Edit Game", edit_game_path(@game), class: "btn btn-secondary btn-sm" %>
+      <%= button_to "Delete Game",
+                    @game,
+                    method: :delete,
+                    data: { turbo_confirm: "Delete #{@game.name} and all its reviews?" },
+                    class: "btn btn-danger btn-sm" %>
+    </div>
+  </div>
+
+  <% if @game.description.present? %>
+    <p style="margin: 16px 0 0 0; color: var(--text-muted);"><%= @game.description %></p>
+  <% end %>
+</section>
+
+<div class="detail-layout">
+  <section class="panel" aria-label="Community criteria averages">
+    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px;">
+      <h2 style="margin: 0; font-size: 1.25rem;">Community Profile</h2>
+      <span class="badge badge-neutral"><%= pluralize(@game.ratings_count, "review") %></span>
+    </div>
+
+    <% if @game.ratings_count.zero? %>
+      <p style="color: var(--text-muted); margin-top: 0;">
+        No subjective reviews yet. Be the first player to rate <strong><%= @game.name %></strong>!
+      </p>
+    <% end %>
+
+    <div class="criteria-detail-list">
+      <% Game::RATING_CRITERIA.each do |criterion| %>
+        <% avg = @game.public_send(criterion[:avg_column]) %>
+        <div class="criterion-detail-item">
+          <div class="criterion-detail-header">
+            <strong><%= criterion[:label] %></strong>
+            <span class="criterion-score-big">
+              <%= format_score(avg, @game.ratings_count) %> <small style="color: var(--text-muted); font-weight: 400;">/ 5.0</small>
+            </span>
+          </div>
+          <div class="bar-track" style="height: 10px;">
+            <div class="bar-fill tone-<%= criterion[:tone] %>" style="width: <%= @game.ratings_count.positive? ? score_percentage(avg) : 0 %>%"></div>
+          </div>
+          <div class="criterion-scale-labels">
+            <span><%= criterion[:low_label] %></span>
+            <span><%= criterion[:high_label] %></span>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Submit a subjective review">
+    <h2 style="margin: 0 0 12px 0; font-size: 1.25rem;">Rate This Game</h2>
+
+    <% if @rating.errors.any? %>
+      <div class="error-box" role="alert">
+        <strong>Please fix the following before submitting your review:</strong>
+        <ul>
+          <% @rating.errors.full_messages.each do |msg| %>
+            <li><%= msg %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <%= form_with model: [@game, @rating], local: true do |f| %>
+      <div class="form-group">
+        <%= f.label :reviewer_name, "Your Name (optional)" %>
+        <%= f.text_field :reviewer_name, class: "form-control", placeholder: "e.g., Alex (defaults to Anonymous Player)" %>
+      </div>
+
+      <% Game::RATING_CRITERIA.each do |criterion| %>
+        <div class="rating-criterion-box">
+          <div class="rating-criterion-top">
+            <strong><%= criterion[:label] %></strong>
+            <span style="font-size: 0.78rem; color: var(--text-muted);">
+              <%= criterion[:low_label] %> → <%= criterion[:high_label] %>
+            </span>
+          </div>
+          <div class="rating-criterion-desc"><%= criterion[:description] %></div>
+          <div class="score-pills" role="radiogroup" aria-label="<%= criterion[:label] %>">
+            <% Rating::SCORE_RANGE.each do |score| %>
+              <div class="score-pill-option">
+                <%= f.radio_button criterion[:key], score, id: "rating_#{criterion[:key]}_#{score}" %>
+                <%= f.label "#{criterion[:key]}_#{score}", score.to_s %>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+
+      <div class="form-group">
+        <%= f.label :comment, "Review Notes (optional)" %>
+        <%= f.text_area :comment, rows: 3, class: "form-control", placeholder: "Share what your group liked, how long it actually took, or who you'd recommend it to..." %>
+      </div>
+
+      <%= f.submit "Submit Review", class: "btn btn-primary", style: "width: 100%;" %>
+    <% end %>
+  </section>
+</div>
+
+<section class="panel" aria-label="Player reviews">
+  <h2 style="margin: 0 0 14px 0; font-size: 1.25rem;">
+    Player Reviews (<%= @ratings.size %>)
+  </h2>
+
+  <% if @ratings.any? %>
+    <div class="reviews-list">
+      <% @ratings.each do |rating| %>
+        <article class="review-card">
+          <div class="review-header">
+            <div>
+              <strong><%= rating.reviewer_name %></strong>
+              <span style="font-size: 0.82rem; color: var(--text-muted); margin-left: 8px;">
+                <%= rating.created_at.strftime("%b %d, %Y") %>
+              </span>
+            </div>
+            <%= button_to "Delete",
+                          game_rating_path(@game, rating),
+                          method: :delete,
+                          data: { turbo_confirm: "Remove this review?" },
+                          class: "btn btn-danger btn-sm" %>
+          </div>
+
+          <div class="review-badges">
+            <% Game::RATING_CRITERIA.each do |criterion| %>
+              <span class="review-badge">
+                <%= criterion[:short_label] %>: <strong><%= rating.public_send(criterion[:key]) %>/5</strong>
+              </span>
+            <% end %>
+          </div>
+
+          <% if rating.comment.present? %>
+            <p class="review-comment"><%= rating.comment %></p>
+          <% end %>
+        </article>
+      <% end %>
+    </div>
+  <% else %>
+    <p style="color: var(--text-muted); margin: 0;">No written reviews yet.</p>
+  <% end %>
+</section>

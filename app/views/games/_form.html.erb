@@ -1,0 +1,71 @@
+<% if game.errors.any? %>
+  <div class="error-box" role="alert">
+    <strong><%= pluralize(game.errors.count, "error") %> prevented this board game from being saved:</strong>
+    <ul>
+      <% game.errors.full_messages.each do |msg| %>
+        <li><%= msg %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
+
+<%= form_with model: game, local: true do |f| %>
+  <div class="form-row-2">
+    <div class="form-group">
+      <%= f.label :name, "Game Name *" %>
+      <%= f.text_field :name, class: "form-control", placeholder: "e.g., Wingspan", required: true %>
+    </div>
+
+    <div class="form-group">
+      <%= f.label :category, "Category *" %>
+      <%= f.select :category,
+                   options_for_select(Game::CATEGORIES, game.category),
+                   { prompt: "Select a category" },
+                   class: "form-control", required: true %>
+    </div>
+  </div>
+
+  <div class="form-row-2">
+    <div class="form-group">
+      <%= f.label :min_players, "Min Players *" %>
+      <%= f.number_field :min_players, min: 1, max: 99, class: "form-control", required: true %>
+    </div>
+
+    <div class="form-group">
+      <%= f.label :max_players, "Max Players *" %>
+      <%= f.number_field :max_players, min: 1, max: 99, class: "form-control", required: true %>
+    </div>
+
+    <div class="form-group">
+      <%= f.label :estimated_playtime_minutes, "Estimated Playtime (minutes) *" %>
+      <%= f.number_field :estimated_playtime_minutes, min: 1, max: 1440, class: "form-control", required: true %>
+    </div>
+  </div>
+
+  <div class="form-row-2">
+    <div class="form-group">
+      <%= f.label :designer, "Designer" %>
+      <%= f.text_field :designer, class: "form-control", placeholder: "e.g., Elizabeth Hargrave" %>
+    </div>
+
+    <div class="form-group">
+      <%= f.label :publisher, "Publisher" %>
+      <%= f.text_field :publisher, class: "form-control", placeholder: "e.g., Stonemaier Games" %>
+    </div>
+
+    <div class="form-group">
+      <%= f.label :release_year, "Release Year" %>
+      <%= f.number_field :release_year, min: 1800, max: Date.current.year + 2, class: "form-control", placeholder: "e.g., 2019" %>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <%= f.label :description, "Description" %>
+    <%= f.text_area :description, rows: 4, class: "form-control", placeholder: "Brief overview of theme, mechanics, and what makes it fun..." %>
+  </div>
+
+  <div style="display: flex; gap: 10px;">
+    <%= f.submit class: "btn btn-primary" %>
+    <%= link_to "Cancel", game.persisted? ? game : games_path, class: "btn btn-secondary" %>
+  </div>
+<% end %>
