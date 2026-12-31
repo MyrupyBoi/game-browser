@@ -58,5 +58,5 @@ group :test do
   gem "capybara"
   gem "selenium-webdriver"
   # Rails 7.2's LineFiltering is incompatible with Minitest 6.x
-  gem "minitest", "< 6.0"
+  gem "minitest", "< 7.0"
 end
