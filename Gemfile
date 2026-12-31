@@ -35,7 +35,7 @@ gem "bootsnap", require: false
 # gem "image_processing", "~> 1.2"
 
 # Rails 7.2's ActiveSupport::JSON passes quirks_mode, which json 3.x removed
-gem "json", "< 3.0"
+gem "json", "< 4.0"
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
